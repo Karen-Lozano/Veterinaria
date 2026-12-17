@@ -1,0 +1,203 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "SmartVet API - Documentación JSON",
+    "version": "1.0.0",
+    "description": "Documentación técnica de la API REST del proyecto SmartVet en formato JSON independiente del código fuente."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Servidor local de desarrollo"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "UsuarioRegistro": {
+        "type": "object",
+        "required": ["nombre", "apellido", "email", "password"],
+        "properties": {
+          "nombre": { "type": "string", "example": "Karen" },
+          "apellido": { "type": "string", "example": "Lozano" },
+          "direccion": { "type": "string", "example": "Quito, Ecuador" },
+          "telefono": { "type": "string", "example": "0991234567" },
+          "email": { "type": "string", "format": "email", "example": "karen@smartvet.com" },
+          "password": { "type": "string", "format": "password", "example": "123456" }
+        }
+      },
+      "UsuarioLogin": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "example": "karen@smartvet.com" },
+          "password": { "type": "string", "format": "password", "example": "123456" }
+        }
+      },
+      "MensajeRespuesta": {
+        "type": "object",
+        "properties": {
+          "msg": { "type": "string", "example": "Operación realizada con éxito" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/auth/register": {
+      "post": {
+        "summary": "Registrar un nuevo usuario",
+        "description": "Crea una cuenta de usuario en el sistema y envía un token de confirmación al correo electrónico.",
+        "tags": ["Autenticación"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UsuarioRegistro" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Usuario registrado correctamente. Revisa tu correo para confirmar.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MensajeRespuesta" },
+                "example": { "msg": "Revisa tu correo electrónico para confirmar tu cuenta" }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación o correo ya registrado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MensajeRespuesta" },
+                "example": { "msg": "Lo sentimos, el email ya se encuentra registrado" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "summary": "Iniciar sesión",
+        "description": "Autentica las credenciales del usuario y retorna un token JWT si la cuenta está confirmada.",
+        "tags": ["Autenticación"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UsuarioLogin" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Inicio de sesión exitoso",
+            "content": {
+              "application/json": {
+                "example": {
+                  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                  "nombre": "Karen",
+                  "email": "karen@smartvet.com"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales incorrectas (usuario o contraseña inválidos)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MensajeRespuesta" },
+                "example": { "msg": "Lo sentimos, el password no es el correcto" }
+              }
+            }
+          },
+          "403": {
+            "description": "Cuenta no confirmada por correo electrónico",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MensajeRespuesta" },
+                "example": { "msg": "Lo sentimos, debe verificar su cuenta" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/confirm/{token}": {
+      "post": {
+        "summary": "Confirmar cuenta de usuario",
+        "description": "Valida el token enviado por correo electrónico para activar la cuenta del usuario.",
+        "tags": ["Autenticación"],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "description": "Token único de confirmación recibido por correo",
+            "schema": { "type": "string", "example": "a1b2c3d4e5f6g7h8" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cuenta confirmada exitosamente",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MensajeRespuesta" },
+                "example": { "msg": "Token confirmado, ya puedes iniciar sesión" }
+              }
+            }
+          },
+          "404": {
+            "description": "Token inválido o expirado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MensajeRespuesta" },
+                "example": { "msg": "Lo sentimos, no se puede validar la cuenta" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/perfil": {
+      "get": {
+        "summary": "Obtener perfil del usuario autenticado",
+        "description": "Retorna los datos del usuario asociado al token JWT enviado en la cabecera.",
+        "tags": ["Autenticación"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Datos del perfil obtenidos correctamente",
+            "content": {
+              "application/json": {
+                "example": {
+                  "_id": "65f1a2b3c4d5e6f7a8b9c0d1",
+                  "nombre": "Karen",
+                  "apellido": "Lozano",
+                  "email": "karen@smartvet.com"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token JWT no proporcionado, inválido o expirado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MensajeRespuesta" },
+                "example": { "msg": "Token no válido o inexistente" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
